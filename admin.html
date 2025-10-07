@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+<title>Capstone Login Demo</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, Arial; max-width:680px; margin:40px auto; padding:0 16px; }
+    label { display:block; margin-top:12px; }
+    input[type=text], input[type=password] { width:100%; padding:8px; box-sizing:border-box; }
+    button { margin-top:16px; padding:10px 16px; }
+    .note { color:#555; font-size:0.9rem; margin-top:8px; }
+    .result { margin-top:12px; padding:8px; border-radius:6px; background:#f3f3f3; }
+  </style>
+</head>
+<body>
+  <h1>Admin Submit (Test)</h1>
+
+  <p class="note">
+    For security, enter the <strong>ADMIN KEY</strong> manually every time. Do not save it in code or commit it.
+  </p>
+
+  <label>Admin Key
+    <input id="adminKey" type="text" placeholder="Enter x-admin-key here" autocomplete="off" />
+  </label>
+
+  <label>Email (User)
+    <input id="userEmail" type="text" placeholder="admin@example.com" />
+  </label>
+
+  <label>Password
+    <input id="userPassword" type="password" placeholder="password" />
+  </label>
+
+  <label>Redirect after submit?
+    <input id="doRedirect" type="checkbox" />
+    <small class="note">If checked and server has REDIRECT_URL, the browser will follow the redirect.</small>
+  </label>
+
+  <button id="submitBtn">Send to /login</button>
+
+  <div id="output" class="result" style="display:none"></div>
+
+  <script>
+    const btn = document.getElementById("submitBtn");
+    const out = document.getElementById("output");
+
+    btn.addEventListener("click", async () => {
+      out.style.display = "none";
+      const adminKey = document.getElementById("adminKey").value.trim();
+      const User = document.getElementById("userEmail").value.trim();
+      const Password = document.getElementById("userPassword").value;
+
+      if (!adminKey) return alert("Please enter admin key.");
+      if (!User || !Password) return alert("Please enter both email and password.");
+
+      const params = new URLSearchParams();
+      params.append("User", User);
+      params.append("Password", Password);
+
+      try {
+        const resp = await fetch("/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "x-admin-key": adminKey
+          },
+          body: params.toString(),
+          redirect: document.getElementById("doRedirect").checked ? "follow" : "manual"
+        });
+
+        const ct = resp.headers.get("content-type") || "";
+        let text;
+        if (ct.includes("application/json")) {
+          const json = await resp.json();
+          text = JSON.stringify(json, null, 2);
+        } else {
+          text = await resp.text();
+        }
+
+        out.style.display = "block";
+        out.textContent = `Status: ${resp.status} ${resp.statusText}\n\nResponse:\n${text}`;
+      } catch (err) {
+        out.style.display = "block";
+        out.textContent = "Error: " + err.toString();
+      }
+    });
+  </script>
+</body>
+</html>
